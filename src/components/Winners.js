@@ -78,7 +78,7 @@ export default function Winners() {
         )}
       </div>
       {empty ? (
-        <p className="winners-empty">Your winners will appear here.</p>
+        <p className="winners-empty">No winners yet.</p>
       ) : (
         <ol className="winner-list">
           {[...state.winners]

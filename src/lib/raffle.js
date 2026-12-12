@@ -180,10 +180,6 @@ export function chooseWinner(participants, cryptoSource) {
     randomInteger(ticketTotal(participants), cryptoSource),
   );
 }
-// Visual cycling is independent of the already-selected winning ticket.
-export const animationIndex = (frame, count) =>
-  Math.floor(((frame * 0.618033988749895) % 1) * count);
-
 const csvField = (value) => {
   let text = String(value);
   if (/^[\s]*[=+@-]/.test(text)) text = `'${text}`;
@@ -225,10 +221,7 @@ export const initialState = () => ({
   notice: "",
 });
 export function raffleReducer(state, action) {
-  if (
-    state.phase === "drawing" &&
-    !["FRAME", "FINISH", "ERROR"].includes(action.type)
-  )
+  if (state.phase === "drawing" && !["FINISH", "ERROR"].includes(action.type))
     return state;
   switch (action.type) {
     case "PARTICIPANTS":
@@ -256,15 +249,10 @@ export function raffleReducer(state, action) {
         draw: {
           winner: { ...action.winner },
           policy: state.settings.removal,
-          frame: 0,
         },
         notice: "",
       };
     }
-    case "FRAME":
-      return state.phase === "drawing"
-        ? { ...state, draw: { ...state.draw, frame: action.frame } }
-        : state;
     case "FINISH": {
       if (state.phase !== "drawing") return state;
       const { winner, policy } = state.draw;

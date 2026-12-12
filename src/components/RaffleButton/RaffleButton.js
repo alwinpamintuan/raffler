@@ -15,7 +15,7 @@ export default function RaffleButton() {
         : state.winners.length
           ? "Draw next winner"
           : "Draw a winner"}
-      <Icon name="arrow" />
+      <Icon name="shuffle" />
     </button>
   );
 }

@@ -1,5 +1,14 @@
 import React from "react";
 const paths = {
+  pause: <path d="M8 5v14M16 5v14" strokeWidth="3" />,
+  play: <path d="M6 4l13 8-13 8z" />,
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2 20v-1a6 6 0 0 1 6-5h2a6 6 0 0 1 6 5v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v1" />
+    </>
+  ),
+  shuffle: <path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3" />,
   plus: <path d="M12 5v14M5 12h14" />,
   arrow: <path d="M4 12h16m-6-6 6 6-6 6" />,
   upload: (
@@ -59,7 +68,7 @@ export default function Icon({ name, ...props }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

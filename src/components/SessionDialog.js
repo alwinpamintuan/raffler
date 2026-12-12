@@ -26,7 +26,7 @@ export function SaveDialog({ onClose }) {
         }}
       >
         <p className="dialog-description">
-          Save the eligible pool, draw rules, and winner history on this device.
+          Save participants, draw settings and winners in this browser.
         </p>
         <label className="field-label">
           Session name
@@ -53,8 +53,7 @@ export function SaveDialog({ onClose }) {
         )}
         <p className="hint">
           {state.savedId && !copy ? "This updates your saved session. " : ""}
-          Saving is manual. Refresh starts a fresh raffle; load this session to
-          continue.
+          Save again after making changes.
         </p>
         {error && (
           <p role="alert" className="form-error">

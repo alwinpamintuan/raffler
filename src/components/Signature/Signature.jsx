@@ -1,15 +1,17 @@
 import React from "react";
+import emblem from "../../assets/raffler-mark.svg";
+import Icon from "../Icon";
+
 export function Signature() {
   return (
     <footer className="site-footer">
       <div>
-        <strong>RAFFLER</strong>
+        <img src={emblem} width="32" height="32" alt="" />
         <span>
-          An affectionate parody in honor of{" "}
+          An independent UI study inspired by{" "}
           <a href="https://www.rappler.com/" target="_blank" rel="noreferrer">
             Rappler
-          </a>
-          . Independently made; unaffiliated.
+          </a>. Unaffiliated.
         </span>
       </div>
       <a
@@ -17,14 +19,7 @@ export function Signature() {
         target="_blank"
         rel="noreferrer"
       >
-        Source on GitHub
-      </a>
-      <a
-        href="https://github.com/alwinpamintuan/"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Made by Alwin Pamintuan ↗
+        Source code <Icon name="arrow" />
       </a>
     </footer>
   );

@@ -18,6 +18,8 @@ function ParticipantRow({
   onRemove,
   disabled,
   showTickets,
+  position,
+  total,
 }) {
   const [name, setName] = useState(participant.name),
     [tickets, setTickets] = useState(String(participant.tickets));
@@ -59,7 +61,8 @@ function ParticipantRow({
     }
   };
   return (
-    <li className="participant-row">
+    <li className="participant-row" style={{ top: position * rowHeight }}
+      aria-posinset={position + 1} aria-setsize={total}>
       <input
         aria-label={`Name for ${participant.name}`}
         value={name}
@@ -97,10 +100,51 @@ function ParticipantRow({
     </li>
   );
 }
+const rowHeight = 48;
+const buffer = 8;
+
+function ParticipantList({ people, ...rowProps }) {
+  const [first, setFirst] = useState(0);
+  const [focused, setFocused] = useState(null);
+  const start = Math.max(0, Math.min(first, people.length - 7) - buffer);
+  const end = Math.min(people.length, start + 7 + 2 * buffer);
+  const positions = Array.from({ length: end - start }, (_, i) => start + i);
+
+  // Keep an active input mounted during a scroll so its blur still commits.
+  if (focused !== null && focused < people.length) {
+    if (focused < start) positions.unshift(focused);
+    if (focused >= end) positions.push(focused);
+  }
+
+  return (
+    <div className="participant-scroll"
+      onScroll={(event) => setFirst(Math.floor(event.currentTarget.scrollTop / rowHeight))}
+      onFocus={(event) => {
+        const row = event.target.closest("li");
+        if (row) setFocused(Number(row.getAttribute("aria-posinset")) - 1);
+      }}
+      onBlur={() => setFocused(null)}
+    >
+      <ul className={`participant-list ${rowProps.showTickets ? "editing-tickets" : ""}`}
+        style={{ height: people.length * rowHeight, "--row-height": `${rowHeight}px` }}
+      >
+        {positions.map((index) => (
+          <ParticipantRow
+            key={people[index].id}
+            position={index}
+            total={people.length}
+            participant={people[index]}
+            {...rowProps}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function Sidebar() {
   const { state, dispatch, tab, setTab } = useContext(AppContext);
   const [query, setQuery] = useState(""),
-    [limit, setLimit] = useState(50),
     [modal, setModal] = useState(null),
     [text, setText] = useState(""),
     [mode, setMode] = useState("unique"),
@@ -139,12 +183,18 @@ export default function Sidebar() {
       participants: preview.combined,
     });
     setText("");
+    setQuery("");
   };
   const locked = state.phase === "drawing";
-  const filtered = state.participants.filter((item) =>
-    nameKey(item.name).includes(nameKey(query)),
-  );
-  useEffect(() => setLimit(50), [query]);
+  const filtered = useMemo(() => {
+    const term = nameKey(query);
+    return term
+      ? state.participants.filter((item) => nameKey(item.name).includes(term))
+      : state.participants;
+  }, [query, state.participants]);
+  useEffect(() => {
+    if (!state.participants.length) setQuery("");
+  }, [state.participants.length]);
   const update = (participant, message) => {
     if (!participant) {
       dispatch({
@@ -198,16 +248,18 @@ export default function Sidebar() {
       aria-labelledby="names-heading"
       className={`entries-panel ${tab === "entries" ? "mobile-active" : ""}`}
     >
-      <h2 id="names-heading">Add names</h2>
+      <h2 id="names-heading">
+        Participants <span>{state.participants.length.toLocaleString()}</span>
+      </h2>
       <form onSubmit={addNames}>
-        <label className="field-label" htmlFor="participant-names">
+        <label className="visually-hidden" htmlFor="participant-names">
           Names
         </label>
         <textarea
           id="participant-names"
           value={text}
           onChange={(event) => setText(event.target.value)}
-          rows={5}
+          rows={6}
           disabled={locked}
           placeholder={"Maria Santos\nJuan Cruz\nAna Reyes"}
           aria-describedby="names-hint names-preview"
@@ -304,14 +356,14 @@ export default function Sidebar() {
             })
           }
         >
-          Try sample entries
+          Load sample names
           <Icon name="arrow" />
         </button>
       )}
       {state.participants.length > 0 && (
         <div className="entry-list">
           <div className="list-toolbar">
-            <h3>Participants</h3>
+            <h3>{query ? `${filtered.length} matching` : "Entry list"}</h3>
             <button
               className="text-button"
               aria-pressed={showTickets}
@@ -344,42 +396,27 @@ export default function Sidebar() {
               No names match “{query}”. Everyone is still eligible.
             </p>
           ) : (
-            <ul
-              className={`participant-list ${showTickets ? "editing-tickets" : ""}`}
-            >
-              {filtered.slice(0, limit).map((participant) => (
-                <ParticipantRow
-                  key={participant.id}
-                  participant={participant}
-                  disabled={locked}
-                  showTickets={showTickets}
-                  onUpdate={update}
-                  onRemove={(id) =>
-                    dispatch({
-                      type: "PARTICIPANTS",
-                      participants: state.participants.filter(
-                        (item) => item.id !== id,
-                      ),
-                    })
-                  }
-                />
-              ))}
-            </ul>
-          )}
-          {filtered.length > limit && (
-            <button
-              className="text-button"
-              onClick={() => setLimit(limit + 50)}
-            >
-              Show 50 more · {filtered.length.toLocaleString()} matching
-            </button>
+            <ParticipantList
+              key={query}
+              people={filtered}
+              disabled={locked}
+              showTickets={showTickets}
+              onUpdate={update}
+              onRemove={(id) =>
+                dispatch({
+                  type: "PARTICIPANTS",
+                  participants: state.participants.filter((item) => item.id !== id),
+                })
+              }
+            />
           )}
           <button
-            className="text-button muted clear-entries"
+            className="text-button clear-entries"
             disabled={locked}
             onClick={() => setModal("clear")}
           >
-            Clear names
+            <Icon name="trash" />
+            Clear all names
           </button>
         </div>
       )}
@@ -429,7 +466,7 @@ export default function Sidebar() {
             }
           />
           <span>
-            Instant reveal<small>Skip the three-second suspense.</small>
+            Instant reveal<small>Skip the draw animation.</small>
           </span>
         </label>
       </details>
@@ -437,7 +474,12 @@ export default function Sidebar() {
         <button
           className="button primary mobile-draw-link"
           disabled={locked}
-          onClick={() => setTab("draw")}
+          onClick={() => {
+            setTab("draw");
+            window.requestAnimationFrame(() => {
+              document.getElementById("draw-tab")?.focus();
+            });
+          }}
         >
           Go to draw
           <Icon name="arrow" />

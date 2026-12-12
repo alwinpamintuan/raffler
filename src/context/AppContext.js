@@ -17,7 +17,7 @@ const AppContext = React.createContext(null);
 function AppContextProvider({ children }) {
   const [state, dispatch] = useReducer(raffleReducer, undefined, initialState);
   const [sessions, setSessions] = useState([]);
-  const [tab, setTab] = useState("entries");
+  const [tab, setTab] = useState("draw");
   const [presenting, setPresenting] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [revealId, setRevealId] = useState(null);
@@ -69,32 +69,16 @@ function AppContextProvider({ children }) {
       finish();
       return;
     }
-    // A single deadline-based timer: quick cycling, deceleration, then a held beat.
-    const beats = [
-      80, 160, 240, 320, 400, 480, 560, 640, 720, 800, 900, 1000, 1120, 1260,
-      1420, 1610, 1830, 2080, 2350, 2600, 3000,
-    ];
-    const started = Date.now();
-    let timer;
-    const tick = (index) => {
-      if (Date.now() - started >= 3000 || index === beats.length - 1) {
-        finish();
-        return;
-      }
-      dispatch({
-        type: "FRAME",
-        frame: index + 1,
-      });
-      timer = window.setTimeout(
-        () => tick(index + 1),
-        Math.max(0, beats[index + 1] - (Date.now() - started)),
-      );
-    };
-    timer = window.setTimeout(() => tick(0), beats[0]);
+    // CSS handles the pull and reel. Only the reveal changes raffle state.
+    const timer = window.setTimeout(finish, 2300);
     return () => window.clearTimeout(timer);
-    // Draw metadata is captured at START; FRAME must not restart this sequence.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.phase, state.settings.instant, reducedMotion]);
+  }, [
+    state.phase,
+    state.settings.instant,
+    reducedMotion,
+    state.draw,
+    state.nextDrawNumber,
+  ]);
   const draw = useCallback(() => {
     if (busy.current || !state.participants.length) return;
     try {

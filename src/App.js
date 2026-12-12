@@ -9,7 +9,7 @@ import { Signature } from "./components/Signature/Signature";
 import Icon from "./components/Icon";
 import emblem from "./assets/raffler-mark.svg";
 import "./App.css";
-function Newsroom() {
+function Raffler() {
   const {
     state,
     dispatch,
@@ -26,6 +26,7 @@ function Newsroom() {
   const presentRef = useRef(null),
     fullscreenRef = useRef(null),
     tabRefs = useRef({});
+  const saved = state.savedId && !state.dirty;
   const locked = state.phase === "drawing";
   useEffect(() => {
     const key = (event) => {
@@ -57,9 +58,12 @@ function Newsroom() {
     if (state.phase === "drawing") setActiveSection("draw-panel");
     if (state.phase === "drawing")
       document.getElementById("draw-panel")?.scrollIntoView?.({
-        block: "start",
+        block: "nearest",
       });
   }, [state.phase]);
+  useEffect(() => {
+    setActiveSection(tab === "entries" ? "entries-panel" : "draw-panel");
+  }, [tab]);
   const togglePresentation = () => {
     setPresenting(!presenting);
     setTab("draw");
@@ -92,15 +96,15 @@ function Newsroom() {
     if (focus) tabRefs.current[key]?.focus();
   };
   const tabs = [
-    ["entries", "Names"],
     ["draw", "Draw"],
+    ["entries", "Participants"],
   ];
   const navigateTo = (section) => {
-    setActiveSection(section);
     setTab(section === "entries-panel" ? "entries" : "draw");
     window.setTimeout(() => {
+      setActiveSection(section);
       const target = document.getElementById(section);
-      target?.focus();
+      target?.focus({ preventScroll: true });
       target?.scrollIntoView?.({ block: "start" });
     }, 0);
   };
@@ -116,27 +120,6 @@ function Newsroom() {
         Skip to raffle
       </a>
       <header className="app-header">
-        <div className="masthead-start">
-          {!presenting && (
-            <details className="raffle-menu">
-              <summary>Raffle</summary>
-              <div className="raffle-menu-items">
-                <button
-                  disabled={locked}
-                  onClick={(event) => openRaffleDialog(event, "sessions")}
-                >
-                  Saved sessions <span>{sessions.length}</span>
-                </button>
-                <button
-                  disabled={locked}
-                  onClick={(event) => openRaffleDialog(event, "new")}
-                >
-                  New raffle
-                </button>
-              </div>
-            </details>
-          )}
-        </div>
         <a
           href={process.env.PUBLIC_URL + "/"}
           className="wordmark"
@@ -152,8 +135,8 @@ function Newsroom() {
               disabled={locked}
               onClick={() => setModal("save")}
             >
-              <Icon name="save" />
-              Save
+              <Icon name={saved ? "check" : "save"} />
+              {saved ? "Saved" : "Save"}
             </button>
           )}
           <button
@@ -175,10 +158,31 @@ function Newsroom() {
             </button>
           )}
         </div>
+        <div className="masthead-start">
+          {!presenting && (
+            <details className="raffle-menu">
+              <summary><span className="visually-hidden">Raffle</span></summary>
+              <div className="raffle-menu-items">
+                <button
+                  disabled={locked}
+                  onClick={(event) => openRaffleDialog(event, "sessions")}
+                >
+                  Saved sessions <span>{sessions.length}</span>
+                </button>
+                <button
+                  disabled={locked}
+                  onClick={(event) => openRaffleDialog(event, "new")}
+                >
+                  New raffle
+                </button>
+              </div>
+            </details>
+          )}
+        </div>
       </header>
       {!presenting && (
-        <nav className="edition-nav" aria-label="Raffle navigation">
-          <div className="edition-nav-inner">
+        <nav className="app-nav" aria-label="Raffle navigation">
+          <div className="app-nav-inner" data-section={activeSection}>
             <a
               href="#draw-panel"
               aria-current={
@@ -201,7 +205,7 @@ function Newsroom() {
                 navigateTo("entries-panel");
               }}
             >
-              Names
+              Participants
             </a>
             <a
               href="#winners-panel"
@@ -215,21 +219,18 @@ function Newsroom() {
             >
               Winners
             </a>
-            <span>The raffle edition</span>
+            <i className="nav-line" aria-hidden="true" />
+
           </div>
         </nav>
       )}
       <main id="workspace" tabIndex={-1}>
         {!presenting && (
-          <div className="session-info">
+          <div className={state.dirty || state.savedId ? "session-info" : "visually-hidden"}>
             <h1>{state.sessionName || "Untitled raffle"}</h1>
-            <span>
-              {state.dirty
-                ? "Unsaved changes · Save before leaving"
-                : state.savedId
-                  ? "Saved on this device"
-                  : "Save manually to keep your raffle"}
-            </span>
+            {state.dirty && (
+              <span className="unsaved" role="img" aria-label="Unsaved changes" title="Unsaved changes" />
+            )}
           </div>
         )}
         {!presenting && (
@@ -277,7 +278,7 @@ function Newsroom() {
             ))}
           </nav>
         )}
-        <div className="newsroom-grid">
+        <div className="workspace-grid">
           <div
             id="stage-workspace"
             className={`stage-workspace ${tab === "draw" ? "mobile-active" : ""}`}
@@ -348,7 +349,7 @@ function Newsroom() {
 export default function App() {
   return (
     <AppContextProvider>
-      <Newsroom />
+      <Raffler />
     </AppContextProvider>
   );
 }

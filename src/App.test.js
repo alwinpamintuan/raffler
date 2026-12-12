@@ -38,7 +38,7 @@ const openSaved = () => {
   fireEvent.click(screen.getByRole("button", { name: /Saved sessions/ }));
 };
 const samples = () => {
-  fireEvent.click(screen.getByRole("button", { name: /Try sample entries/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Load sample names/ }));
   openTickets();
 };
 const saveSession = (name) => {
@@ -87,7 +87,7 @@ test("draw locks setup, switches to Draw, reveals once, removes winner and suppo
   );
   expect(screen.getByLabelText("Tickets for Maria Santos")).toBeDisabled();
   expect(screen.getByRole("button", { name: "Drawing…" })).toBeDisabled();
-  act(() => jest.advanceTimersByTime(3120));
+  act(() => jest.advanceTimersByTime(2300));
   expect(screen.getByText("Winner announced")).toBeInTheDocument();
   expect(
     screen.queryByLabelText("Tickets for Maria Santos"),
@@ -97,9 +97,7 @@ test("draw locks setup, switches to Draw, reveals once, removes winner and suppo
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Undo last draw" }));
   expect(screen.getByLabelText("Tickets for Maria Santos")).toHaveValue(1);
-  expect(
-    screen.getByText("Your winners will appear here."),
-  ).toBeInTheDocument();
+  expect(screen.getByText("No winners yet.")).toBeInTheDocument();
 });
 
 test("instant and reduced-motion draws finish without a suspense timer", () => {
@@ -238,9 +236,7 @@ test("copy/export feedback and final winner survive an exhausted pool", async ()
   fireEvent.click(screen.getByLabelText(/Instant reveal/));
   fireEvent.click(screen.getByRole("button", { name: "Draw a winner" }));
   expect(
-    screen.getByText(
-      "The last name is in. Add more names to keep the story going.",
-    ),
+    screen.getByText("All participants have been drawn."),
   ).toBeInTheDocument();
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
@@ -302,7 +298,7 @@ test("two synchronous activations cannot start two draws", () => {
     current.draw();
   });
   expect(window.crypto.getRandomValues).toHaveBeenCalledTimes(1);
-  act(() => jest.advanceTimersByTime(3120));
+  act(() => jest.advanceTimersByTime(2300));
   expect(current.state.winners).toHaveLength(1);
 });
 
@@ -354,13 +350,19 @@ test("suspense decelerates, holds, and celebrates once without replay on load or
   render(<App />);
   samples();
   fireEvent.click(screen.getByRole("button", { name: "Draw a winner" }));
-  act(() => jest.advanceTimersByTime(2600));
-  const heldName = document.querySelector(".winner-name").textContent;
+  act(() => jest.advanceTimersByTime(2100));
+  const landed = document.querySelector(".reel-strip .winner-name");
+  expect(landed).toHaveTextContent("Maria Santos");
+  expect(
+    document.querySelector(".passing-names").lastElementChild,
+  ).not.toHaveTextContent("Maria Santos");
+  expect(landed.closest(".reel-window")).toHaveAttribute("aria-hidden", "true");
   expect(screen.queryByTestId("confetti")).not.toBeInTheDocument();
-  act(() => jest.advanceTimersByTime(399));
-  expect(document.querySelector(".winner-name")).toHaveTextContent(heldName);
+  act(() => jest.advanceTimersByTime(199));
+  expect(document.querySelector(".winner-name")).toBe(landed);
   expect(screen.queryByText("Winner announced")).not.toBeInTheDocument();
   act(() => jest.advanceTimersByTime(1));
+  expect(document.querySelector(".winner-name")).toBe(landed);
   expect(screen.getByTestId("confetti")).toBeInTheDocument();
   expect(
     screen.getByRole("heading", { name: "Maria Santos wins Draw 1", level: 2 }),
@@ -379,7 +381,7 @@ test("suspense decelerates, holds, and celebrates once without replay on load or
     document.querySelector('.visually-hidden[role="status"]'),
   ).toHaveTextContent("");
   fireEvent.click(screen.getByRole("button", { name: "Draw next winner" }));
-  act(() => jest.advanceTimersByTime(3000));
+  act(() => jest.advanceTimersByTime(2300));
   expect(screen.getByTestId("confetti")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Undo last draw" }));
   expect(screen.queryByTestId("confetti")).not.toBeInTheDocument();
@@ -397,7 +399,7 @@ test("instant mode skips suspense and confetti", () => {
   expect(jest.getTimerCount()).toBe(0);
 });
 
-test("front-page navigation reaches the draw, names, and winner feed", () => {
+test("App navigation reaches the draw, names, and winner feed", () => {
   jest.useFakeTimers();
   render(<App />);
   const navigation = screen.getByRole("navigation", {
@@ -410,12 +412,14 @@ test("front-page navigation reaches the draw, names, and winner feed", () => {
     "aria-selected",
     "true",
   );
-  fireEvent.click(within(navigation).getByRole("link", { name: "Names" }));
+  fireEvent.click(
+    within(navigation).getByRole("link", { name: "Participants" }),
+  );
   expect(
-    within(navigation).getByRole("link", { name: "Names" }),
+    within(navigation).getByRole("link", { name: "Participants" }),
   ).toHaveAttribute("aria-current", "location");
   act(() => jest.runOnlyPendingTimers());
-  expect(screen.getByRole("tabpanel", { name: "Add names" })).toHaveFocus();
+  expect(screen.getByRole("tabpanel", { name: /Participants/ })).toHaveFocus();
   fireEvent.click(within(navigation).getByRole("link", { name: "Winners" }));
   act(() => jest.runOnlyPendingTimers());
   expect(screen.getByRole("region", { name: "Latest winners" })).toHaveFocus();
@@ -433,11 +437,9 @@ test("single eligible name is explicit and an exhausted headline stays complete"
   fireEvent.click(
     screen.getByRole("button", { name: "Add names", exact: true }),
   );
-  expect(
-    screen.getByText(/Only one participant is eligible/),
-  ).toBeInTheDocument();
+  expect(screen.getByText("1 participant · 1 ticket")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Draw a winner" }));
-  act(() => jest.advanceTimersByTime(3000));
+  act(() => jest.advanceTimersByTime(2300));
   expect(
     screen.getByRole("heading", { name: `${name} wins Draw 1`, level: 2 }),
   ).toBeInTheDocument();
@@ -446,5 +448,135 @@ test("single eligible name is explicit and an exhausted headline stays complete"
   expect(screen.getByLabelText("Names")).toHaveFocus();
   expect(
     screen.getByRole("heading", { name: `${name} wins Draw 1`, level: 2 }),
+  ).toBeInTheDocument();
+});
+
+test("The public roster shows every eligible name and searches in presentation mode", () => {
+  render(<App />);
+  const names = Array.from({ length: 12 }, (_, i) => "Guest " + i);
+  fireEvent.change(screen.getByLabelText("Names"), {
+    target: { value: names.join("\n") },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add names" }));
+  const roster = screen.getByRole("region", { name: "Eligible participants" });
+  expect(within(roster).getAllByRole("listitem")).toHaveLength(12);
+  fireEvent.click(screen.getByRole("button", { name: "Present" }));
+  fireEvent.change(screen.getByLabelText("Check your name"), {
+    target: { value: "GUEST 11" },
+  });
+  expect(within(roster).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(roster).getByText("Guest 11")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+  expect(within(roster).getAllByRole("listitem")).toHaveLength(12);
+  fireEvent.click(screen.getByRole("button", { name: "Exit presentation" }));
+  expect(screen.getByText("12 participants · 12 tickets")).toBeInTheDocument();
+  expect(screen.getByLabelText("Name for Guest 11")).toBeInTheDocument();
+});
+
+test("The participant editor scrolls through 100 names and keeps clearing separate", () => {
+  render(<App />);
+  fireEvent.change(screen.getByLabelText("Names"), {
+    target: {
+      value: Array.from({ length: 100 }, (_, i) => "Person " + i).join("\n"),
+    },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add names" }));
+  const scroll = document.querySelector(".participant-scroll");
+  expect(screen.queryByLabelText("Name for Person 99")).toBeNull();
+  fireEvent.scroll(scroll, { target: { scrollTop: 4464 } });
+  expect(screen.getByLabelText("Name for Person 99")).toBeInTheDocument();
+  expect(scroll).not.toContainElement(
+    screen.getByRole("button", { name: "Clear all names" }),
+  );
+  fireEvent.change(screen.getByLabelText("Search participants"), {
+    target: { value: "Person 0" },
+  });
+  expect(screen.getByLabelText("Name for Person 0")).toBeInTheDocument();
+});
+
+test("large public rosters page independently of full-pool search", () => {
+  render(<App />);
+  fireEvent.change(screen.getByLabelText("Names"), {
+    target: {
+      value: Array.from({ length: 10000 }, (_, i) => "Guest " + (i + 1)).join(
+        "\n",
+      ),
+    },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add names" }));
+  const roster = within(
+    screen.getByRole("region", { name: "Eligible participants" }),
+  );
+  expect(roster.getAllByRole("listitem")).toHaveLength(100);
+  fireEvent.click(roster.getByRole("button", { name: "Next" }));
+  expect(roster.getByText("Guest 101")).toBeInTheDocument();
+  fireEvent.change(roster.getByLabelText("Check your name"), {
+    target: { value: "Guest 10000" },
+  });
+  expect(roster.getByText("Guest 10000")).toBeInTheDocument();
+  fireEvent.click(roster.getByText("Show all"));
+  expect(roster.getByText("Guest 1")).toBeInTheDocument();
+  expect(roster.getByRole("button", { name: "Previous" })).toBeDisabled();
+});
+
+test("Find your name verifies a non-visible entry on stage without changing eligibility", () => {
+  render(<App />);
+  const names = Array.from({ length: 100 }, (_, i) => "Guest " + i);
+  fireEvent.change(screen.getByLabelText("Names"), {
+    target: { value: names.join("\n") },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add names" }));
+  expect(document.querySelectorAll(".particle").length).toBeLessThan(100);
+  fireEvent.click(screen.getByRole("button", { name: "Present" }));
+  fireEvent.click(screen.getByRole("button", { name: "Find your name" }));
+  const search = screen.getByLabelText("Check your name");
+  expect(search).toHaveFocus();
+  fireEvent.change(search, { target: { value: "guest 99" } });
+  expect(screen.getByText("1 eligible match")).toBeInTheDocument();
+  fireEvent.keyDown(search, { key: "Escape" });
+  expect(
+    screen.getByRole("button", { name: "Exit presentation" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("100 participants · 100 tickets"),
+  ).toBeInTheDocument();
+});
+
+test("The name field is decorative and its motion can be paused", () => {
+  render(<App />);
+  samples();
+  expect(document.querySelector(".name-field")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Pause ambient motion" }));
+  expect(
+    screen.getByRole("button", { name: "Resume ambient motion" }),
+  ).toBeInTheDocument();
+});
+
+test("A weighted draw displays the whole pool and lands on the selected ticket", () => {
+  jest.useFakeTimers();
+  render(<App />);
+  samples();
+  const input = screen.getByLabelText("Tickets for Juan Cruz");
+  fireEvent.change(input, { target: { value: "5" } });
+  fireEvent.blur(input);
+  window.crypto.getRandomValues.mockImplementationOnce((buffer) => {
+    buffer[0] = 4;
+    return buffer;
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Draw a winner" }));
+  expect(screen.getByText("6 participants · 10 tickets")).toBeInTheDocument();
+  expect(document.querySelectorAll(".pool-cloud i")).toHaveLength(10);
+  act(() => jest.advanceTimersByTime(2100));
+  const landed = document.querySelector(".winner-name");
+  expect(landed).toHaveTextContent("Juan Cruz");
+  act(() => jest.advanceTimersByTime(200));
+  expect(
+    screen.getByRole("heading", { name: "Juan Cruz wins Draw 1", level: 2 }),
+  ).toBe(landed);
+  expect(
+    screen.getByText("Eligible now · 5 participants · 5 tickets"),
   ).toBeInTheDocument();
 });
