@@ -29,6 +29,7 @@ self.addEventListener("install", (event) => {
           shellURL,
           new URL("manifest.json", scopeURL).href,
           new URL("favicon.ico", scopeURL).href,
+          new URL("raffler.svg", scopeURL).href,
           new URL("ios/180.png", scopeURL).href,
           new URL("android/android-launchericon-192-192.png", scopeURL).href,
           new URL("maskable_icon.png", scopeURL).href,
