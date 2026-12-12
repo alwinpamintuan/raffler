@@ -1,53 +1,47 @@
 # Raffler
 
-What if Rappler were a raffle site? An editorial front page with a three-second winner reveal. An affectionate raffle parody in honor of [Rappler](https://www.rappler.com/). Independently made and unaffiliated. Built with React 17 and Create React App; deployed under `/raffler/` on GitHub Pages.
+**What if Rappler made a raffle app?** [Open Raffler](https://alwinpamintuan.github.io/raffler/) to try the live draw with sample names.
 
-## Run locally
+Raffler is an independent UI study inspired by [Rappler](https://www.rappler.com/). It has no affiliation with Rappler. The app runs entirely in the browser and needs no backend.
 
-```sh
-npm ci
-npm start
+## Host a raffle
+
+1. Open **Participants**. Paste one name per line and choose **Add names**, or select **Import file** to preview a text or CSV file. Both options append to the current list.
+2. Review **Entry options** for duplicate names and **Edit tickets** for individual weights. In **Draw options**, choose whether a win removes the participant, uses one ticket, or leaves all tickets in play.
+3. Select **Present** to hide setup and results history. **Find your name** searches everyone still eligible, including names outside the current animation. Browse large lists 100 names at a time.
+4. Choose **Draw a winner**. Every eligible ticket has the same chance. The counts update after each reveal. Use **Undo last draw** to restore the previous pool before editing entries or clearing history.
+5. Exit presentation to copy results or export a CSV. Clearing history leaves the current pool unchanged.
+
+**Save manually before refreshing.** A refresh starts a new raffle. Choose **Save** to store the eligible pool, rules and winners in this browser. Use **Raffle → Saved sessions → Load** to resume. Undo history is temporary.
+
+For offline events, open the app online first and let the service worker finish installing. Test reopening it offline on the event device. Browser storage restrictions can prevent caching or saving sessions.
+
+## Import tickets
+
+CSV files require a `name` header. The optional `tickets` column accepts positive whole numbers.
+
+```csv
+name,tickets
+Ana Reyes,2
+"Garcia, Paolo",1
 ```
 
-For the production preview, including offline behavior and the deployed base path:
+Choose **Combine repeats into tickets** to use the ticket counts above. **One ticket per name** ignores counts and duplicate entries. Matching ignores case and surrounding spaces.
 
-```sh
-npm run build
-npm run preview
-```
+Each import accepts up to 10,000 rows and 1 MB. The raffle supports up to 1,000,000 tickets.
 
-Open http://localhost:4173/raffler/. Stop the preview with Ctrl+C. `PORT` overrides its default port.
+## Development
 
-## Raffle workflow
-
-- Paste names directly into the Names field and review the inline count, then choose **Add names**. **Import file** opens the `.txt` / `.csv` preview. Both append to the existing pool.
-- **Entry options** controls repeated names. **Edit tickets** reveals per-person weights; **Draw options** contains removal policies and instant reveal. On mobile, switch between Names and Draw; results appear below the stage.
-- CSV requires a `name` header and optionally `tickets`. Quoted commas, escaped quotes, and multiline fields are supported. Counts must be positive whole numbers. Imports are limited to 1 MB / 10,000 rows; the pool supports up to 1,000,000 tickets.
-- Choose **One ticket per name** to ignore repetitions and CSV counts. Choose **Combine repeats into tickets** to add repeated names and CSV weights together. Existing names keep their spelling and stable ID. Matching ignores case and surrounding spaces.
-- Edit each participant's ticket count for additional chances. Every ticket has equal probability, using Web Crypto with rejection sampling; animation does not determine the outcome.
-- A winner can lose all their tickets, one ticket, or no tickets. Draw one winner at a time, with a three-second shuffle that slows before announcing the winner, or instant mode. A new reveal gets a brief confetti burst. Reduced-motion preference and instant mode skip suspense and confetti. Loading a saved result does not replay the celebration.
-- Undo restores the last draw's exact pool and removes its result. Editing the pool or clearing history invalidates Undo. Clearing history does not restore removed participants.
-- Copy results or export CSV. Presentation mode hides setup; fullscreen is available in supporting browsers. Escape exits presentation.
-
-## Saved sessions and offline use
-
-Saving is **manual** and local to the current browser and device. Refresh starts a fresh raffle. Use **Save**, then **Raffle → Saved sessions → Load** to continue later. A saved edition includes the eligible pool, draw rules, and winner history; transient animation and Undo are not stored. Updating, saving a copy, renaming, and deleting are explicit actions. Loading over unsaved changes requires confirmation.
-
-The postbuild step stamps the service worker with the build's asset-manifest hash, so every changed build installs a new offline cache. Completed installation caches the application shell and hashed assets. After one completed online visit, it can reopen offline. IBM Plex Sans, PT Serif, and Open Sans Condensed are self-hosted and precached with the build; there are no remote raffle APIs. Browser storage or cache restrictions may prevent saving or offline use, but the online raffle remains usable.
-
-## Verification
+Use Node.js 24 to match CI. Install with `npm ci` and start the development server with `npm start`.
 
 ```sh
 npm test -- --watchAll=false --runInBand
 npm run build
+npm run preview
 ```
 
-Tests cover imports, duplicates, weighted selection boundaries, all removal policies, undo, repeated draws, locking and timer cleanup, manual session persistence, storage errors, copy/export, presentation, and service worker caching and isolation.
+The preview serves the production build at [localhost:4173/raffler/](http://localhost:4173/raffler/). Set `PORT` to change the port. The postbuild script versions the offline cache using the asset manifest.
 
-## GitHub Actions and publishing
+[GitHub Actions](https://github.com/alwinpamintuan/raffler/actions/workflows/pages.yml) tests and builds pull requests. A successful run on `main` publishes the tested `build/` directory to GitHub Pages. The repository's Pages source must be **GitHub Actions**.
 
-[Test and deploy Raffler](https://github.com/alwinpamintuan/raffler/actions/workflows/pages.yml) runs on pull requests and pushes to `main`, with a manual **Run workflow** option. It installs locked dependencies with Node.js 24, runs the tests, and builds the `/raffler/` production application, including the versioned offline worker. Pull requests only validate; successful builds on `main` deploy to [GitHub Pages](https://alwinpamintuan.github.io/raffler/).
-
-Pages uses **GitHub Actions** as its deployment source. Deployment uses GitHub's artifact and short-lived token authentication; no personal access token or repository secret is required. Only the deployment job has Pages write permissions. Actions are pinned to immutable commits, with weekly grouped Dependabot updates. Deployments are serialized, while superseded pull request checks can be cancelled.
-
-The older `npm run deploy` command only updates the legacy `gh-pages` branch and is no longer the publishing route. Local builds and previews do not publish; pushing to `main` does.
+See [Design notes](DESIGN.md) for draw behavior, motion and accessibility checks.
