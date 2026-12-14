@@ -7,6 +7,7 @@ function Orbit() {
     <div className="orbit" aria-hidden="true">
       <svg viewBox="-240 -240 480 480" fill="none">
         <defs>
+          <path id="orbit-star" d="M0-17L5-5L18-4L8 5L11 18L0 11L-11 18L-8 5L-18-4L-5-5Z" />
           <linearGradient id="flare" x1="0" y1="1" x2="1" y2="0">
             <stop stopColor="#ff4314" />
             <stop offset=".6" stopColor="#ff641b" />
@@ -39,6 +40,11 @@ function Orbit() {
             />
             <circle cx="185" cy="-91" r="7" fill="#fff" />
             <circle cx="-162" cy="124" r="5" fill="#ff8642" />
+            <g className="orbit-stars" stroke="#172038" strokeWidth="3" strokeLinejoin="round">
+              <use href="#orbit-star" transform="translate(185 -91) rotate(20)" fill="#fff2da" />
+              <use href="#orbit-star" transform="translate(-162 124) rotate(-23) scale(.85)" fill="#ffbf69" />
+              <use href="#orbit-star" transform="translate(-184 96) rotate(-12) scale(.48)" fill="#fff2da" />
+            </g>
           </g>
         </g>
         <g className="inner-ring">

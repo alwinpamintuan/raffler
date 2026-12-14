@@ -65,7 +65,7 @@ test("file preview applies imports only on request", () => {
     within(dialog).getByLabelText(/Combine repeats into tickets/),
   );
   expect(
-    within(dialog).getByText("2 participants · 3 tickets"),
+    within(dialog).getByText("2 tickets"),
   ).toBeInTheDocument();
   expect(screen.queryByLabelText("Tickets for Ana")).not.toBeInTheDocument();
   fireEvent.click(
@@ -327,7 +327,7 @@ test("inline names preview is explicit, ignores duplicates, and discloses ticket
     target: { value: "Ana\nANA\nBea" },
   });
   expect(
-    screen.getByText(/2 names to add.*1 repeated name ignored/),
+    screen.getByText("1 repeated name ignored"),
   ).toBeInTheDocument();
   expect(screen.queryByLabelText("Name for Ana")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Add names" }));
@@ -437,7 +437,7 @@ test("single eligible name is explicit and an exhausted headline stays complete"
   fireEvent.click(
     screen.getByRole("button", { name: "Add names", exact: true }),
   );
-  expect(screen.getByText("1 participant · 1 ticket")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "1 Participant" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Draw a winner" }));
   act(() => jest.advanceTimersByTime(2300));
   expect(
@@ -469,7 +469,7 @@ test("The public roster shows every eligible name and searches in presentation m
   fireEvent.click(screen.getByRole("button", { name: "Show all" }));
   expect(within(roster).getAllByRole("listitem")).toHaveLength(12);
   fireEvent.click(screen.getByRole("button", { name: "Exit presentation" }));
-  expect(screen.getByText("12 participants · 12 tickets")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "12 Participants" })).toBeInTheDocument();
   expect(screen.getByLabelText("Name for Guest 11")).toBeInTheDocument();
 });
 
@@ -538,7 +538,7 @@ test("Find your name verifies a non-visible entry on stage without changing elig
     screen.getByRole("button", { name: "Exit presentation" }),
   ).toBeInTheDocument();
   expect(
-    screen.getByText("100 participants · 100 tickets"),
+    screen.getByRole("heading", { name: "100 Participants" }),
   ).toBeInTheDocument();
 });
 
@@ -567,7 +567,8 @@ test("A weighted draw displays the whole pool and lands on the selected ticket",
     return buffer;
   });
   fireEvent.click(screen.getByRole("button", { name: "Draw a winner" }));
-  expect(screen.getByText("6 participants · 10 tickets")).toBeInTheDocument();
+  const stage = screen.getByRole("region", { name: "Live draw" });
+  expect(stage).not.toHaveTextContent(/Eligible now|\d+ tickets/i);
   expect(document.querySelectorAll(".pool-cloud i")).toHaveLength(10);
   act(() => jest.advanceTimersByTime(2100));
   const landed = document.querySelector(".winner-name");
@@ -576,7 +577,6 @@ test("A weighted draw displays the whole pool and lands on the selected ticket",
   expect(
     screen.getByRole("heading", { name: "Juan Cruz wins Draw 1", level: 2 }),
   ).toBe(landed);
-  expect(
-    screen.getByText("Eligible now · 5 participants · 5 tickets"),
-  ).toBeInTheDocument();
+  expect(stage).not.toHaveTextContent(/Eligible now|\d+ tickets/i);
+  expect(screen.getByRole("heading", { name: "In the draw 5" })).toBeInTheDocument();
 });

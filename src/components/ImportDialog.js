@@ -1,6 +1,6 @@
 import React, { useContext, useMemo, useRef, useState } from "react";
 import { AppContext } from "../context/AppContext";
-import { mergeParticipants, previewImport, ticketTotal } from "../lib/raffle";
+import { mergeParticipants, previewImport } from "../lib/raffle";
 import Dialog from "./Dialog";
 import Icon from "./Icon";
 
@@ -159,26 +159,25 @@ export default function ImportDialog({ onClose }) {
           {fileError || preview.error}
         </p>
       )}
-      {!preview.error && (
+      {!preview.error && preview.participants.length > 0 && (
         <div className="import-preview" aria-live="polite">
           <strong>
-            {preview.participants.length.toLocaleString()} participants ·{" "}
-            {preview.tickets?.toLocaleString()} tickets
+            {preview.participants.length > 5 ? "First 5 names" : "Names to import"}
           </strong>
-          <span>
-            {preview.duplicates} repeated{" "}
-            {preview.duplicates === 1 ? "name" : "names"}{" "}
-            {mode === "unique" ? "ignored" : "combined"}. After import:{" "}
-            {preview.combined.length.toLocaleString()} participants,{" "}
-            {ticketTotal(preview.combined).toLocaleString()} tickets.
-          </span>
-          <p>
-            {preview.participants
-              .slice(0, 5)
-              .map((item) => `${item.name} (${item.tickets})`)
-              .join(" · ")}
-            {preview.participants.length > 5 ? " · …" : ""}
-          </p>
+          <ul>
+            {preview.participants.slice(0, 5).map((item) => (
+              <li key={item.name}>
+                {item.name}
+                {item.tickets > 1 && <span>{item.tickets.toLocaleString()} tickets</span>}
+              </li>
+            ))}
+          </ul>
+          {preview.duplicates > 0 && (
+            <p>
+              {preview.duplicates} repeated {preview.duplicates === 1 ? "name" : "names"}{" "}
+              {mode === "unique" ? "ignored" : "combined"}
+            </p>
+          )}
         </div>
       )}
       <div className="dialog-actions">

@@ -89,12 +89,8 @@ export default function Winners() {
                 key={winner.id}
                 className={index === 0 ? "latest-winner" : ""}
               >
-                <span className="result-number">
-                  {String(winner.number).padStart(2, "0")}
-                </span>
-                <h3>
-                  {winner.name} wins Draw {winner.number}
-                </h3>
+                <h3>{winner.name}</h3>
+                <span className="result-number">Draw {winner.number}</span>
                 <time dateTime={winner.drawnAt}>
                   {new Date(winner.drawnAt).toLocaleString(undefined, {
                     month: "short",

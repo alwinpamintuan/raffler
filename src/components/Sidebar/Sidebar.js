@@ -248,9 +248,37 @@ export default function Sidebar() {
       aria-labelledby="names-heading"
       className={`entries-panel ${tab === "entries" ? "mobile-active" : ""}`}
     >
-      <h2 id="names-heading">
-        Participants <span>{state.participants.length.toLocaleString()}</span>
-      </h2>
+      <div className="entries-heading">
+        <h2 id="names-heading">
+          Participants
+          {state.participants.length > 0 && <span>{state.participants.length.toLocaleString()}</span>}
+        </h2>
+        {!state.participants.length && !state.winners.length && (
+          <button
+            className="text-button sample-button"
+            disabled={locked}
+            onClick={() =>
+              dispatch({
+                type: "PARTICIPANTS",
+                participants: [
+                  "Maria Santos",
+                  "Juan Cruz",
+                  "Ana Reyes",
+                  "Paolo Garcia",
+                  "Bea Torres",
+                  "Miguel Ramos",
+                ].map((name) => ({
+                  id: createId(),
+                  name,
+                  tickets: 1,
+                })),
+              })
+            }
+          >
+            Load sample names
+          </button>
+        )}
+      </div>
       <form onSubmit={addNames}>
         <label className="visually-hidden" htmlFor="participant-names">
           Names
@@ -259,29 +287,29 @@ export default function Sidebar() {
           id="participant-names"
           value={text}
           onChange={(event) => setText(event.target.value)}
-          rows={6}
+          rows={5}
           disabled={locked}
           placeholder={"Maria Santos\nJuan Cruz\nAna Reyes"}
-          aria-describedby="names-hint names-preview"
+          aria-describedby="names-preview"
         />
-        <p className="hint" id="names-hint">
-          One name per line.
-        </p>
         <div id="names-preview" className="inline-preview" aria-live="polite">
-          {text.trim() &&
-            (preview.error ? (
-              <p className="form-error" role="alert">
-                {preview.error}
-              </p>
-            ) : (
-              <p>
-                {preview.participants.length.toLocaleString()}{" "}
-                {preview.participants.length === 1 ? "name" : "names"} to add
-                {preview.duplicates
-                  ? ` · ${preview.duplicates} repeated ${preview.duplicates === 1 ? "name" : "names"} ${mode === "unique" ? "ignored" : "combined"}`
-                  : ""}
-              </p>
-            ))}
+          {!text.trim() ? (
+            "One name per line."
+          ) : preview.error ? (
+            <p className="form-error" role="alert">
+              {preview.error}
+            </p>
+          ) : preview.duplicates ? (
+            <p>
+              {preview.duplicates} repeated {preview.duplicates === 1 ? "name" : "names"}{" "}
+              {mode === "unique" ? "ignored" : "combined"}
+            </p>
+          ) : (
+            <p>
+              {preview.participants.length.toLocaleString()}{" "}
+              {preview.participants.length === 1 ? "name" : "names"} to add
+            </p>
+          )}
         </div>
         <div className="entry-add-actions">
           <button
@@ -334,32 +362,56 @@ export default function Sidebar() {
           </fieldset>
         </details>
       </form>
-      {!state.participants.length && !state.winners.length && (
-        <button
-          className="text-button sample-button"
-          disabled={locked}
-          onClick={() =>
-            dispatch({
-              type: "PARTICIPANTS",
-              participants: [
-                "Maria Santos",
-                "Juan Cruz",
-                "Ana Reyes",
-                "Paolo Garcia",
-                "Bea Torres",
-                "Miguel Ramos",
-              ].map((name) => ({
-                id: createId(),
-                name,
-                tickets: 1,
-              })),
-            })
-          }
-        >
-          Load sample names
-          <Icon name="arrow" />
-        </button>
-      )}
+      <details className="draw-settings">
+        <summary>Draw options</summary>
+        <label className="field-label" htmlFor="removal-policy">
+          After a win
+          <select
+            id="removal-policy"
+            value={state.settings.removal}
+            disabled={locked}
+            onChange={(event) =>
+              dispatch({
+                type: "SETTINGS",
+                settings: {
+                  removal: event.target.value,
+                },
+              })
+            }
+          >
+            <option value="participant">
+              Remove participant &amp; all tickets
+            </option>
+            <option value="ticket">Remove the winning ticket only</option>
+            <option value="keep">Keep all tickets in the pool</option>
+          </select>
+        </label>
+        <p className="hint">
+          {state.settings.removal === "participant"
+            ? "Each participant can win once."
+            : state.settings.removal === "ticket"
+              ? "Remaining tickets can win again."
+              : "Repeat winners are possible."}
+        </p>
+        <label className="checkbox-label">
+          <input
+            type="checkbox"
+            checked={state.settings.instant}
+            disabled={locked}
+            onChange={(event) =>
+              dispatch({
+                type: "SETTINGS",
+                settings: {
+                  instant: event.target.checked,
+                },
+              })
+            }
+          />
+          <span>
+            Instant reveal<small>Skip the draw animation.</small>
+          </span>
+        </label>
+      </details>
       {state.participants.length > 0 && (
         <div className="entry-list">
           <div className="list-toolbar">
@@ -420,56 +472,6 @@ export default function Sidebar() {
           </button>
         </div>
       )}
-      <details className="draw-settings">
-        <summary>Draw options</summary>
-        <label className="field-label" htmlFor="removal-policy">
-          After a win
-          <select
-            id="removal-policy"
-            value={state.settings.removal}
-            disabled={locked}
-            onChange={(event) =>
-              dispatch({
-                type: "SETTINGS",
-                settings: {
-                  removal: event.target.value,
-                },
-              })
-            }
-          >
-            <option value="participant">
-              Remove participant &amp; all tickets
-            </option>
-            <option value="ticket">Remove the winning ticket only</option>
-            <option value="keep">Keep all tickets in the pool</option>
-          </select>
-        </label>
-        <p className="hint">
-          {state.settings.removal === "participant"
-            ? "Each participant can win once."
-            : state.settings.removal === "ticket"
-              ? "Remaining tickets can win again."
-              : "Repeat winners are possible."}
-        </p>
-        <label className="checkbox-label">
-          <input
-            type="checkbox"
-            checked={state.settings.instant}
-            disabled={locked}
-            onChange={(event) =>
-              dispatch({
-                type: "SETTINGS",
-                settings: {
-                  instant: event.target.checked,
-                },
-              })
-            }
-          />
-          <span>
-            Instant reveal<small>Skip the draw animation.</small>
-          </span>
-        </label>
-      </details>
       {state.participants.length > 0 && (
         <button
           className="button primary mobile-draw-link"

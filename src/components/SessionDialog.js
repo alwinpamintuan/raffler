@@ -1,6 +1,5 @@
 import React, { useContext, useState } from "react";
 import { AppContext } from "../context/AppContext";
-import { ticketTotal } from "../lib/raffle";
 import Dialog from "./Dialog";
 import Icon from "./Icon";
 
@@ -115,11 +114,6 @@ export default function SessionDialog({ onClose }) {
                 .map((session) => (
                   <li key={session.id}>
                     <h3>{session.name}</h3>
-                    <p>
-                      {session.data.participants.length} participants ·{" "}
-                      {ticketTotal(session.data.participants).toLocaleString()}{" "}
-                      tickets · {session.data.winners.length} winners
-                    </p>
                     <time dateTime={session.updatedAt}>
                       Saved {new Date(session.updatedAt).toLocaleString()}
                     </time>

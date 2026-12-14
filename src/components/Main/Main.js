@@ -3,6 +3,9 @@ import { AppContext } from "../../context/AppContext";
 import { ticketTotal } from "../../lib/raffle";
 import RaffleButton from "../RaffleButton/RaffleButton";
 import DrawReel from "./DrawReel";
+import ParticipantCount from "./ParticipantCount";
+import DrawQuestion from "./DrawQuestion";
+import TicketArt from "./TicketArt";
 import Orbit from "./Orbit";
 import NameField from "./NameField";
 import Roster from "./Roster";
@@ -56,19 +59,34 @@ export default function Main() {
         aria-label="Live draw"
         className={`draw-panel ${result?.name.length > 30 ? "long-result" : ""} ${paused ? "paused" : ""} ${celebrating ? "celebrating" : ""}`}
       >
+        <TicketArt />
         <div className="stage-topline">
           <span className="draw-status">
             {drawing
               ? "Drawing live"
               : winner
                 ? "Winner announced"
-                : "Live draw"}
+                : ready
+                  ? "Ready to draw"
+                  : "Live draw"}
           </span>
           <div className="stage-tools">
+            {!drawing && state.undo && (
+              <button
+                className="stage-undo"
+                aria-label="Undo last draw"
+                title="Undo last draw"
+                onClick={() => dispatch({ type: "UNDO" })}
+              >
+                <Icon name="undo" />
+                <span>Undo</span>
+              </button>
+            )}
             {ready && (
               <button
                 ref={findButton}
                 aria-label="Find your name"
+                title="Find your name"
                 disabled={drawing}
                 onClick={() => setChecking(true)}
               >
@@ -117,13 +135,8 @@ export default function Main() {
           >
             <Orbit />
             <div className="orbit-center">
-              <span className="round-label">
-                Draw {String(number).padStart(2, "0")}
-              </span>
-              {drawing && (
-                <strong className="pull-count" aria-hidden="true">
-                  {count.toLocaleString()}
-                </strong>
+              {(drawing || (ready && !result)) && (
+                <ParticipantCount count={count} drawing={drawing} />
               )}
               {result ? (
                 <DrawReel
@@ -133,43 +146,12 @@ export default function Main() {
                   drawing={drawing}
                   number={number}
                 />
-              ) : ready ? (
-                <h2 className="pool-size">
-                  <strong
-                    key={count}
-                    style={{ "--digits": String(count).length }}
-                  >
-                    {count.toLocaleString()}
-                  </strong>
-                  {count === 1 ? "Participant" : "Participants"}
-                </h2>
-              ) : (
-                <h2>
-                  Who will
-                  <br />
-                  win?
-                </h2>
-              )}
+              ) : !ready && <DrawQuestion />}
             </div>
           </div>
         </div>
         <div className="stage-bottom">
-          {(ready || winner) && (
-            <p className="eligible-count">
-              {ready ? (
-                <>
-                  {winner && !drawing && "Eligible now · "}
-                  {count.toLocaleString()}{" "}
-                  {count === 1 ? "participant" : "participants"}
-                  {" · "}
-                  {tickets.toLocaleString()}{" "}
-                  {tickets === 1 ? "ticket" : "tickets"}
-                </>
-              ) : (
-                "All participants have been drawn."
-              )}
-            </p>
-          )}
+          {!ready && winner && <p>All participants have been drawn.</p>}
           <div className="draw-action">
             {ready || drawing ? (
               <RaffleButton />
@@ -179,15 +161,6 @@ export default function Main() {
                 <Icon name={winner ? "plus" : "arrow"} />
               </button>
             ) : null}
-            {!drawing && state.undo && (
-              <button
-                className="text-button stage-undo"
-                onClick={() => dispatch({ type: "UNDO" })}
-              >
-                <Icon name="undo" />
-                Undo last draw
-              </button>
-            )}
           </div>
         </div>
         {celebrating && (

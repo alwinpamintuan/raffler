@@ -105,7 +105,7 @@ function Raffler() {
       setActiveSection(section);
       const target = document.getElementById(section);
       target?.focus({ preventScroll: true });
-      target?.scrollIntoView?.({ block: "start" });
+      target?.scrollIntoView?.({ block: "nearest" });
     }, 0);
   };
   const openRaffleDialog = (event, kind) => {
@@ -181,59 +181,48 @@ function Raffler() {
         </div>
       </header>
       {!presenting && (
-        <nav className="app-nav" aria-label="Raffle navigation">
-          <div className="app-nav-inner" data-section={activeSection}>
-            <a
-              href="#draw-panel"
-              aria-current={
-                activeSection === "draw-panel" ? "location" : undefined
-              }
-              onClick={(event) => {
-                event.preventDefault();
-                navigateTo("draw-panel");
-              }}
-            >
-              Live draw
-            </a>
-            <a
-              href="#entries-panel"
-              aria-current={
-                activeSection === "entries-panel" ? "location" : undefined
-              }
-              onClick={(event) => {
-                event.preventDefault();
-                navigateTo("entries-panel");
-              }}
-            >
-              Participants
-            </a>
-            <a
-              href="#winners-panel"
-              aria-current={
-                activeSection === "winners-panel" ? "location" : undefined
-              }
-              onClick={(event) => {
-                event.preventDefault();
-                navigateTo("winners-panel");
-              }}
-            >
-              Winners
-            </a>
-            <i className="nav-line" aria-hidden="true" />
-
-          </div>
-        </nav>
-      )}
-      <main id="workspace" tabIndex={-1}>
-        {!presenting && (
-          <div className={state.dirty || state.savedId ? "session-info" : "visually-hidden"}>
-            <h1>{state.sessionName || "Untitled raffle"}</h1>
-            {state.dirty && (
-              <span className="unsaved" role="img" aria-label="Unsaved changes" title="Unsaved changes" />
-            )}
-          </div>
-        )}
-        {!presenting && (
+        <div className="section-bar">
+          <nav className="app-nav" aria-label="Raffle navigation">
+            <div className="app-nav-inner" data-section={activeSection}>
+              <a
+                href="#draw-panel"
+                aria-current={
+                  activeSection === "draw-panel" ? "location" : undefined
+                }
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigateTo("draw-panel");
+                }}
+              >
+                Live draw
+              </a>
+              <a
+                href="#entries-panel"
+                aria-current={
+                  activeSection === "entries-panel" ? "location" : undefined
+                }
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigateTo("entries-panel");
+                }}
+              >
+                Participants
+              </a>
+              <a
+                href="#winners-panel"
+                aria-current={
+                  activeSection === "winners-panel" ? "location" : undefined
+                }
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigateTo("winners-panel");
+                }}
+              >
+                Winners
+              </a>
+              <i className="nav-line" aria-hidden="true" />
+            </div>
+          </nav>
           <nav
             className="mobile-tabs"
             role="tablist"
@@ -277,7 +266,15 @@ function Raffler() {
               </button>
             ))}
           </nav>
-        )}
+          <div className={state.dirty || state.savedId ? "session-info" : "visually-hidden"}>
+            <h1 title={state.sessionName}>{state.sessionName || "Untitled raffle"}</h1>
+            {state.dirty && (
+              <span className="unsaved" role="img" aria-label="Unsaved changes" title="Unsaved changes" />
+            )}
+          </div>
+        </div>
+      )}
+      <main id="workspace" tabIndex={-1}>
         <div className="workspace-grid">
           <div
             id="stage-workspace"
